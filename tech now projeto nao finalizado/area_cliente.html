@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Loja | Tech Now</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- Glows em tons de Verde/Roxo para o Cliente -->
+    <div class="glow glow-1 glow-client"></div>
+    <div class="glow glow-2 glow-client"></div>
+
+    <div class="layout" style="flex-direction: column;">
+        <!-- Header da Loja -->
+        <header class="header" style="width: 100%; border-bottom: 1px solid var(--glass-border);">
+            <div style="display: flex; align-items: center; gap: 32px;">
+                <h2 class="logo-text" style="background: linear-gradient(to right, var(--emerald-400), var(--purple-500)); -webkit-background-clip: text; display: block; opacity: 1; width: auto;">TECH NOW</h2>
+                
+                <div class="search-bar" style="width: 400px;">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="searchInput" onkeyup="filterProducts()" placeholder="Buscar notebooks, smartphones...">
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button class="btn-secondary" onclick="toggleHistorico()" style="display: flex; gap: 8px; align-items: center; padding: 8px 16px;">
+                    <i data-lucide="clock" style="width: 16px;"></i> Meus Pedidos
+                </button>
+                <button class="icon-btn relative" onclick="alert('Seu carrinho está vazio.')" title="Carrinho">
+                    <i data-lucide="shopping-cart"></i>
+                    <span class="notification-dot" style="background: var(--emerald-500); box-shadow: 0 0 8px rgba(16,185,129,0.8);"></span>
+                </button>
+                <div class="user-profile" onclick="if(confirm('Deseja realmente sair?')) window.location.href='/login/cliente'" title="Clique para sair" style="cursor: pointer;">
+                    <div class="user-info">
+                        <span class="user-name">Bem-vindo(a)!</span>
+                        <span class="user-role" style="color: var(--rose-400);">Sair da Conta &rarr;</span>
+                    </div>
+                    <div class="avatar-container" style="background: linear-gradient(to top right, var(--emerald-500), var(--purple-500)); box-shadow: 0 0 15px rgba(16,185,129,0.3);">
+                        <i data-lucide="log-out" class="avatar-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Área de Produtos -->
+        <main class="dashboard-content" style="padding: 48px 5%;">
+            <div class="content-header">
+                <div>
+                    <h1 class="page-title">Produtos Disponíveis</h1>
+                    <p class="page-subtitle">Encontre o que você procura com os melhores preços.</p>
+                </div>
+                <div class="content-actions">
+                    <select class="glass-select" id="categorySelect" onchange="filterProducts()">
+                        <option value="todos">Todas as Categorias</option>
+                        <option value="Laptops">Laptops</option>
+                        <option value="Smartphones">Smartphones</option>
+                        <option value="Hardware">Hardware</option>
+                        <option value="Periféricos">Periféricos</option>
+                        <option value="Acessórios">Acessórios</option>
+                        <option value="Monitores">Monitores</option>
+                        <option value="Móveis">Móveis</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="store-grid" id="store-grid">
+                <p class="loading-text" style="grid-column: 1 / -1;">Carregando vitrine...</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Histórico de Compras Modal -->
+    <div id="modal-historico" class="hidden" style="position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 50; display: none; align-items: center; justify-content: center;">
+        <div class="glass-panel" style="width: 100%; max-width: 600px; padding: 32px; position: relative;">
+            <button onclick="toggleHistorico()" style="position: absolute; right: 24px; top: 24px; background: none; border: none; color: white; cursor: pointer; padding: 8px;"><i data-lucide="x"></i></button>
+            <div class="section-header">
+                <h2>Meus Pedidos</h2>
+            </div>
+            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                <table class="glass-table">
+                    <thead>
+                        <tr>
+                            <th>Pedido #</th>
+                            <th>Data e Hora</th>
+                            <th>Valor Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historico-tbody">
+                        <tr><td colspan="4" class="loading-text">Carregando histórico...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Buscar produtos da API
+        fetch('/api/produtos')
+            .then(response => response.json())
+            .then(data => {
+                const grid = document.getElementById('store-grid');
+                if (data.status === 'success' && data.produtos.length > 0) {
+                    grid.innerHTML = ''; // Limpa loading
+                    const formatMoeda = (valor) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+
+                    const produtosAtivos = data.produtos.filter(p => p.ativo === 1);
+                    if (produtosAtivos.length === 0) {
+                        grid.innerHTML = '<p class="loading-text" style="grid-column: 1 / -1;">Nenhum produto disponível no momento.</p>';
+                        return;
+                    }
+
+                    // Atualiza o Select de Filtro Dinamicamente
+                    const select = document.getElementById('categorySelect');
+                    if (select) {
+                        const currentVal = select.value;
+                        const uniqueCategories = [...new Set(produtosAtivos.map(p => p.categoria))].sort();
+                        select.innerHTML = '<option value="todos">Todas as Categorias</option>';
+                        uniqueCategories.forEach(cat => {
+                            if(cat) {
+                                const option = document.createElement('option');
+                                option.value = cat;
+                                option.textContent = cat;
+                                select.appendChild(option);
+                            }
+                        });
+                        // Tenta restaurar a seleção anterior, se ainda existir, ou volta para 'todos'
+                        if (Array.from(select.options).some(opt => opt.value === currentVal)) {
+                            select.value = currentVal;
+                        } else {
+                            select.value = 'todos';
+                        }
+                    }
+
+                    produtosAtivos.forEach((prod, index) => {
+                        const card = document.createElement('div');
+                        card.className = 'product-card antigravity-store';
+                        card.setAttribute('data-name', prod.nome_produto.toLowerCase());
+                        card.setAttribute('data-category', prod.categoria);
+                        
+                        let stockInfo = `<span class="stock-text" style="color: var(--emerald-400)">${prod.quantidade_estoque} disponíveis</span>`;
+                        let btnDisabled = '';
+                        if (prod.quantidade_estoque === 0) {
+                            stockInfo = `<span class="stock-text" style="color: var(--rose-400)">Esgotado</span>`;
+                            btnDisabled = 'style="opacity: 0.5; cursor: not-allowed;" disabled onclick="alert(\\\'Esgotado no momento.\\\')"';
+                        } else if (prod.quantidade_estoque < 10) {
+                            stockInfo = `<span class="stock-text" style="color: var(--amber-400)">Apenas ${prod.quantidade_estoque} restantes</span>`;
+                        }
+                        
+                        if(!btnDisabled) {
+                            btnDisabled = `onclick="comprarProduto(${prod.ID}, '${prod.nome_produto}')"`;
+                        }
+
+                        // Galeria de Imagens do Produto (Sequência)
+                        const img1 = `/imagens/${prod.ID}_1.png`;
+                        const img2 = `/imagens/${prod.ID}_2.png`;
+                        const img3 = `/imagens/${prod.ID}_3.png`;
+
+                        card.innerHTML = `
+                            <div class="product-gallery" style="position: relative; width: 100%; height: 180px; border-radius: 12px; overflow: hidden; margin-bottom: 16px; background: #000; box-shadow: inset 0 0 20px rgba(0,0,0,0.5);">
+                                <img src="${img1}" id="img-${prod.ID}-1" style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; transition: opacity 0.3s; opacity: 1; z-index: 5;" onerror="this.src='https://placehold.co/600x400/2a2a35/a1a1aa?text=Sem+Foto'">
+                                <img src="${img2}" id="img-${prod.ID}-2" style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; transition: opacity 0.3s; opacity: 0; z-index: 1;" onerror="this.src='https://placehold.co/600x400/2a2a35/a1a1aa?text=Sem+Foto'">
+                                <img src="${img3}" id="img-${prod.ID}-3" style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; transition: opacity 0.3s; opacity: 0; z-index: 1;" onerror="this.src='https://placehold.co/600x400/2a2a35/a1a1aa?text=Sem+Foto'">
+                                
+                                <button onclick="prevImage(${prod.ID})" style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);">&#10094;</button>
+                                <button onclick="nextImage(${prod.ID})" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);">&#10095;</button>
+                                
+                                <div style="position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 4px;">
+                                    <div id="dot-${prod.ID}-1" style="width: 6px; height: 6px; border-radius: 50%; background: white; opacity: 1;"></div>
+                                    <div id="dot-${prod.ID}-2" style="width: 6px; height: 6px; border-radius: 50%; background: white; opacity: 0.4;"></div>
+                                    <div id="dot-${prod.ID}-3" style="width: 6px; height: 6px; border-radius: 50%; background: white; opacity: 0.4;"></div>
+                                </div>
+                            </div>
+                            <div class="product-info">
+                                <h3>${prod.nome_produto}</h3>
+                                <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 12px; height: 35px; overflow: hidden;">Deslize para ver todos os ângulos e detalhes físicos deste produto.</p>
+                                <div class="product-price-row">
+                                    <div>
+                                        <span class="product-price">${formatMoeda(prod.preco)}</span><br>
+                                        ${stockInfo}
+                                    </div>
+                                    <button class="btn-buy" ${btnDisabled} title="Comprar">
+                                        <i data-lucide="shopping-cart"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                    
+                    // Inicializar ícones nos cards gerados dinamicamente
+                    lucide.createIcons();
+
+                    // Aplicar antigravidade suave nos cards
+                    const cards = document.querySelectorAll('.antigravity-store');
+                    cards.forEach((el, i) => {
+                        gsap.to(el, {
+                            y: "-=8",
+                            duration: 3 + Math.random() * 2,
+                            yoyo: true,
+                            repeat: -1,
+                            ease: "sine.inOut",
+                            delay: i * 0.1
+                        });
+                    });
+
+                } else {
+                    grid.innerHTML = '<p class="loading-text" style="grid-column: 1 / -1;">Nenhum produto disponível no momento.</p>';
+                }
+            })
+            .catch(err => {
+                console.error("Erro:", err);
+                document.getElementById('store-grid').innerHTML = '<p class="loading-text" style="color: var(--rose-400); grid-column: 1 / -1;">Erro ao carregar a vitrine.</p>';
+            });
+
+        // Função de Filtro (Busca e Categoria)
+        function filterProducts() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categorySelect').value;
+            const cards = document.querySelectorAll('.product-card');
+
+            cards.forEach(card => {
+                const title = card.getAttribute('data-name');
+                const cat = card.getAttribute('data-category');
+                
+                const matchSearch = title.includes(searchText);
+                const matchCategory = (category === 'todos' || cat === category);
+
+                if (matchSearch && matchCategory) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Função de Compra Real conectada ao Backend
+        function comprarProduto(id, nome) {
+            const btn = event.currentTarget;
+            btn.innerHTML = '<i data-lucide="loader" class="rotating"></i>';
+            btn.disabled = true;
+
+            fetch('/api/comprar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ produto_id: id })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    alert('Sucesso! Você comprou: ' + nome + '\\nO gráfico do gerente já foi atualizado!');
+                    window.location.reload(); // Recarrega para atualizar estoque
+                } else {
+                    alert('Erro na compra: ' + data.message);
+                    btn.innerHTML = '<i data-lucide="shopping-cart"></i>';
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                alert('Erro de conexão.');
+                btn.innerHTML = '<i data-lucide="shopping-cart"></i>';
+                btn.disabled = false;
+            });
+        }
+
+        // Funções do Histórico de Compras
+        function toggleHistorico() {
+            const modal = document.getElementById('modal-historico');
+            if (modal.style.display === 'flex') {
+                modal.style.display = 'none';
+            } else {
+                modal.style.display = 'flex';
+                carregarHistorico();
+            }
+        }
+
+        function carregarHistorico() {
+            fetch('/api/minhas-compras')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('historico-tbody');
+                    if (data.status === 'success' && data.compras.length > 0) {
+                        tbody.innerHTML = '';
+                        const formatMoeda = (valor) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+                        data.compras.forEach(compra => {
+                            const dataObj = new Date(compra.data_venda);
+                            const dataFormatada = dataObj.toLocaleDateString('pt-BR') + ' às ' + dataObj.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+                            
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td><span style="font-weight: 600;">#${compra.ID}</span></td>
+                                <td style="color: var(--text-secondary);">${dataFormatada}</td>
+                                <td>${formatMoeda(compra.valor_total)}</td>
+                                <td><span class="status-badge status-instock">Aprovado</span></td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="4" class="loading-text">Nenhuma compra encontrada.</td></tr>';
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('historico-tbody').innerHTML = '<tr><td colspan="4" class="loading-text" style="color: var(--rose-400);">Erro ao carregar pedidos.</td></tr>';
+                });
+        }
+
+        // --- Lógica do Carrossel de Imagens ---
+        window.productImageState = {};
+        
+        window.nextImage = function(id) {
+            if (!window.productImageState[id]) window.productImageState[id] = 1;
+            window.productImageState[id]++;
+            if (window.productImageState[id] > 3) window.productImageState[id] = 1;
+            updateGallery(id);
+        };
+        
+        window.prevImage = function(id) {
+            if (!window.productImageState[id]) window.productImageState[id] = 1;
+            window.productImageState[id]--;
+            if (window.productImageState[id] < 1) window.productImageState[id] = 3;
+            updateGallery(id);
+        };
+        
+        window.updateGallery = function(id) {
+            const current = window.productImageState[id];
+            for(let i=1; i<=3; i++) {
+                const img = document.getElementById(`img-${id}-${i}`);
+                const dot = document.getElementById(`dot-${id}-${i}`);
+                if(img) {
+                    img.style.opacity = (i === current) ? '1' : '0';
+                    img.style.zIndex = (i === current) ? '5' : '1';
+                }
+                if(dot) {
+                    dot.style.opacity = (i === current) ? '1' : '0.4';
+                }
+            }
+        };
+
+    </script>
+</body>
+</html>

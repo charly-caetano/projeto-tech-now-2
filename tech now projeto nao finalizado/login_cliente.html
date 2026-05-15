@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Cliente | Tech Now</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="login-body">
+    <!-- Glows em tons de Verde/Roxo para o Cliente -->
+    <div class="glow glow-1 glow-client"></div>
+    <div class="glow glow-2 glow-client"></div>
+
+    <div class="login-container">
+        <div class="login-box antigravity-login">
+            <div class="login-header">
+                <div class="icon-wrapper icon-emerald" style="width: max-content; margin: 0 auto 16px;">
+                    <i data-lucide="user" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h2>Área do Cliente</h2>
+                <p>Acompanhe seus pedidos na Tech Now</p>
+            </div>
+            <form class="login-form" action="/area-cliente" onsubmit="event.preventDefault(); window.location.href='/area-cliente';">
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="mail"></i>
+                        <input type="email" placeholder="seu@email.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="lock"></i>
+                        <input type="password" placeholder="••••••••" required>
+                    </div>
+                </div>
+                <!-- Botão com cor diferente para cliente -->
+                <button type="submit" class="btn-primary login-btn" style="background: linear-gradient(to right, var(--emerald-500), #059669); box-shadow: 0 0 20px rgba(16,185,129,0.3);">Acessar Minha Conta</button>
+            </form>
+            <div class="login-footer">
+                <p>Ainda não é cliente? <a href="/cadastro/cliente">Crie sua conta</a></p>
+                <p style="margin-top: 12px;"><a href="/login/gerente" style="color: var(--text-secondary); font-size: 0.8rem;">Acesso Gerencial</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        // Levitação com rotação invertida para diferenciar levemente do gerente
+        gsap.to(".antigravity-login", {
+            y: "-=12",
+            rotationX: -1.5,
+            rotationY: 1.5,
+            duration: 4,
+            yoyo: true,
+            repeat: -1,
+            ease: "sine.inOut"
+        });
+    </script>
+</body>
+</html>
